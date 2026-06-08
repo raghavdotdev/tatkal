@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tatkal — Cash today, even when your buyer won't cooperate</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#121622; --panel2:#1a2030; --line:#242c3d;
+    --txt:#e8edf6; --muted:#8b97ad; --dim:#5e6a82;
+    --brand:#16c79a; --brand2:#0fa37f; --accent:#5b8def; --warn:#f0a93b; --bad:#f0556a; --purple:#c779e0;
+    --radius:16px; --shadow:0 12px 40px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 80% -10%, #15314a33, transparent),var(--bg);color:var(--txt);
+    -webkit-font-smoothing:antialiased;}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1200px;margin:0 auto;padding:0 22px}
+  .num{font-variant-numeric:tabular-nums}
+  .muted{color:var(--muted)} .dim{color:var(--dim)}
+
+  header{position:sticky;top:0;z-index:30;backdrop-filter:blur(10px);
+    background:linear-gradient(180deg,#0b0e14ee,#0b0e14aa);border-bottom:1px solid var(--line)}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .brand{display:flex;align-items:center;gap:11px;font-weight:800;font-size:20px;letter-spacing:-.5px}
+  .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--accent));
+    display:grid;place-items:center;font-weight:900;color:#06140f;font-size:18px;box-shadow:0 6px 16px #16c79a44}
+  .badge{font-size:11px;color:var(--brand);border:1px solid #16c79a44;padding:3px 9px;border-radius:999px;background:#16c79a14;font-weight:600}
+  .nav-right{display:flex;align-items:center;gap:14px;color:var(--muted);font-size:13px}
+  .avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#5b8def,#16c79a);display:grid;place-items:center;font-weight:700;color:#06140f}
+
+  .tabs{display:flex;gap:6px;margin:22px 0 18px;flex-wrap:wrap}
+  .tab{padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:var(--panel);
+    color:var(--muted);font-weight:600;font-size:13.5px;cursor:pointer;transition:.15s;user-select:none}
+  .tab:hover{color:var(--txt);border-color:#33405a}
+  .tab.active{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#06140f;border-color:transparent;box-shadow:0 6px 16px #16c79a33}
+
+  .hero{display:flex;align-items:center;justify-content:space-between;gap:18px;
+    background:linear-gradient(110deg,#13261f,#121622);border:1px solid var(--line);
+    border-radius:var(--radius);padding:18px 22px;margin-bottom:14px}
+  .hero h1{margin:0;font-size:21px;letter-spacing:-.4px}
+  .hero p{margin:6px 0 0;color:var(--muted);font-size:13.5px;max-width:600px}
+  .wedge{display:flex;gap:10px;align-items:flex-start;background:#0d1119;border:1px solid var(--line);
+    border-left:3px solid var(--accent);border-radius:12px;padding:12px 16px;margin-bottom:20px;font-size:12.5px;color:var(--muted)}
+  .wedge b{color:var(--txt)}
+
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .kpi .k-label{color:var(--muted);font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:7px}
+  .kpi .k-val{font-size:25px;font-weight:800;margin-top:9px;letter-spacing:-.6px}
+  .kpi .k-sub{font-size:12px;color:var(--dim);margin-top:5px}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+
+  .btn{border:none;border-radius:11px;padding:10px 16px;font-weight:700;font-size:13.5px;cursor:pointer;transition:.15s;font-family:inherit}
+  .btn-primary{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#06140f;box-shadow:0 6px 16px #16c79a33}
+  .btn-primary:hover{filter:brightness(1.07);transform:translateY(-1px)}
+  .btn-ghost{background:var(--panel2);color:var(--txt);border:1px solid var(--line)}
+  .btn-ghost:hover{border-color:#3a486444}
+  .btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  .btn-sm{padding:7px 12px;font-size:12.5px;border-radius:9px}
+
+  .sec-h{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}
+  .sec-h h2{font-size:16px;margin:0;letter-spacing:-.3px}
+  .sec-h .hint{color:var(--dim);font-size:12.5px}
+
+  .tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+  .tbl th{text-align:left;color:var(--dim);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .tbl td{padding:13px 12px;border-bottom:1px solid #1c2333}
+  .tbl tr:last-child td{border-bottom:none}
+  .tbl tr.row:hover{background:#161c2b}
+  .buyer{display:flex;align-items:center;gap:11px}
+  .bicon{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:800;font-size:13px;color:#06140f;flex-shrink:0}
+  .pill{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;display:inline-block}
+  .pill.green{background:#16c79a1c;color:var(--brand)}
+  .pill.amber{background:#f0a93b1c;color:var(--warn)}
+  .pill.red{background:#f0556a1c;color:var(--bad)}
+  .pill.blue{background:#5b8def1c;color:var(--accent)}
+  .pill.grey{background:#5e6a8222;color:var(--muted)}
+  .pill.purple{background:#c779e01c;color:var(--purple)}
+
+  .trust{display:flex;align-items:center;gap:8px}
+  .trbar{width:54px;height:6px;border-radius:99px;background:#283044;overflow:hidden}
+  .trfill{height:100%;border-radius:99px}
+
+  /* early-pay layout */
+  .early-grid{display:grid;grid-template-columns:1fr 1.05fr;gap:18px}
+  .inv-pick{display:flex;align-items:center;justify-content:space-between;padding:13px 14px;border:1px solid var(--line);
+    border-radius:12px;margin-bottom:10px;cursor:pointer;transition:.13s;background:var(--panel2)}
+  .inv-pick:hover{border-color:#3a4864}
+  .inv-pick.active{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand) inset}
+  .inv-pick.done{opacity:.55}
+
+  /* underwriting panel */
+  .uw{min-height:430px}
+  .uw-empty{display:grid;place-items:center;height:400px;color:var(--dim);text-align:center;font-size:13.5px}
+  .uw-step{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid #1c2333;opacity:.35;transition:.3s}
+  .uw-step.show{opacity:1}
+  .uw-ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:13px;flex-shrink:0;background:#283044;color:var(--muted)}
+  .uw-ic.ok{background:#16c79a22;color:var(--brand)}
+  .uw-ic.warn{background:#f0a93b22;color:var(--warn)}
+  .uw-ic.bad{background:#f0556a22;color:var(--bad)}
+  .uw-ic.run{background:#5b8def22;color:var(--accent)}
+  .uw-step .t{font-weight:600;font-size:13.5px}
+  .uw-step .d{font-size:12px;color:var(--muted);margin-top:2px;line-height:1.5}
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid #5b8def55;border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .decision{margin-top:16px;border-radius:14px;padding:16px;border:1px solid var(--line)}
+  .decision.approve{background:#16c79a12;border-color:#16c79a44}
+  .decision.review{background:#f0a93b12;border-color:#f0a93b44}
+  .decision.reject{background:#f0556a12;border-color:#f0556a44}
+  .decision .d-top{display:flex;justify-content:space-between;align-items:center}
+  .decision .d-net{font-size:24px;font-weight:800}
+  .price-row{display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;color:var(--muted)}
+
+  .summary .row{display:flex;justify-content:space-between;padding:9px 0;font-size:13.5px}
+  .summary .row.big{font-size:18px;font-weight:800;border-top:1px solid var(--line);margin-top:6px;padding-top:14px}
+
+  .chartbox{height:230px;position:relative}
+  .legend{display:flex;gap:18px;font-size:12px;color:var(--muted);margin-top:10px;flex-wrap:wrap}
+  .legend span{display:flex;align-items:center;gap:7px}
+
+  .neg-grid{display:grid;grid-template-columns:1fr 1.3fr;gap:18px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:6px}
+  select{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--txt);padding:10px 12px;border-radius:10px;font-family:inherit;font-size:13.5px}
+  .draft{background:#0d1119;border:1px solid var(--line);border-radius:12px;padding:16px;font-size:13.5px;line-height:1.65;white-space:pre-wrap;min-height:220px;color:#d4dcea}
+  .typing{color:var(--brand);font-weight:600}
+  .ai-tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--accent);background:#5b8def14;border:1px solid #5b8def33;padding:3px 9px;border-radius:999px;font-weight:600}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);
+    background:linear-gradient(135deg,var(--brand),var(--brand2));color:#06140f;padding:13px 22px;border-radius:12px;
+    font-weight:700;font-size:13.5px;box-shadow:0 10px 30px #16c79a55;transition:.35s;z-index:50;opacity:0}
+  .toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+  .hide{display:none !important}
+  footer{color:var(--dim);font-size:12px;text-align:center;padding:34px 0 28px;border-top:1px solid var(--line);margin-top:34px;line-height:1.7}
+  @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.early-grid,.neg-grid{grid-template-columns:1fr}.hero{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap nav">
+    <div class="brand">
+      <div class="logo">त</div><span>Tatkal</span>
+      <span class="badge">SME Cash Flow</span>
+    </div>
+    <div class="nav-right">
+      <span>Sharma Auto Components Pvt Ltd · Pune · GSTIN 27AABCS••••1Z5</span>
+      <div class="avatar">SA</div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <div class="tab active" data-tab="dash">Dashboard</div>
+    <div class="tab" data-tab="inv">Invoices</div>
+    <div class="tab" data-tab="early">Get Paid Early</div>
+    <div class="tab" data-tab="neg">Negotiate Terms</div>
+    <div class="tab" data-tab="why">Why not TReDS?</div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <section id="dash">
+    <div class="hero">
+      <div>
+        <h1>You're owed <span id="hero-owed" style="color:var(--brand)"></span> — and most of it can't go on TReDS.</h1>
+        <p>Your buyers won't register on a government portal or click "approve" on every invoice. Tatkal advances cash anyway — underwriting the invoice from GST-verified data and your buyer's <i>real</i> payment behaviour, not their cooperation.</p>
+      </div>
+      <button class="btn btn-primary" style="white-space:nowrap" onclick="go('early')">Unlock cash now →</button>
+    </div>
+    <div class="wedge">
+      <span style="color:var(--accent);font-weight:800">◆</span>
+      <div><b>The wedge:</b> TReDS &amp; anchor-led financiers (RXIL, M1xchange, Vayana) only fund an invoice once the <b>large buyer</b> registers and approves it — which is exactly what big buyers refuse to do. Tatkal removes the buyer from the critical path. That's ~63M MSMEs vs. the ~70k currently served.</div>
+    </div>
+
+    <div class="kpis">
+      <div class="card kpi">
+        <div class="k-label"><span class="dot" style="background:var(--accent)"></span>Total receivables</div>
+        <div class="k-val num" id="kpi-recv"></div>
+        <div class="k-sub" id="kpi-recv-sub"></div>
+      </div>
+      <div class="card kpi">
+        <div class="k-label"><span class="dot" style="background:var(--bad)"></span>Buyers not on any TReDS</div>
+        <div class="k-val num" id="kpi-offtreds"></div>
+        <div class="k-sub">Invisible to RXIL / M1xchange today</div>
+      </div>
+      <div class="card kpi">
+        <div class="k-label"><span class="dot" style="background:var(--brand)"></span>Available to unlock today</div>
+        <div class="k-val num" id="kpi-avail" style="color:var(--brand)"></div>
+        <div class="k-sub">Across <b id="kpi-elig">0</b> underwritten invoices</div>
+      </div>
+      <div class="card kpi">
+        <div class="k-label"><span class="dot" style="background:var(--accent)"></span>Cash unlocked (this FY)</div>
+        <div class="k-val num" id="kpi-unlocked">₹0</div>
+        <div class="k-sub" id="kpi-saved-days">0 days of waiting skipped</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-h">
+        <h2>Cash position — next 90 days</h2>
+        <span class="hint">Without Tatkal you go cash-negative in week 5</span>
+      </div>
+      <div class="chartbox"><canvas id="cf-chart"></canvas></div>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--bad)"></span>Cash on hand (waiting on buyers)</span>
+        <span><span class="dot" style="background:var(--brand)"></span>Cash on hand (with Tatkal advances)</span>
+        <span><span class="dot" style="background:var(--dim)"></span>Payroll + GST due</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- INVOICES -->
+  <section id="inv" class="hide">
+    <div class="card">
+      <div class="sec-h">
+        <h2>All receivables</h2>
+        <span class="hint">Auto-pulled from your GSTN e-invoice (IRN) feed + accounting</span>
+      </div>
+      <table class="tbl">
+        <thead><tr>
+          <th>Buyer</th><th>Invoice</th><th>Amount</th><th>Verification</th><th>Buyer behaviour</th><th>On TReDS?</th><th>Status</th>
+        </tr></thead>
+        <tbody id="inv-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- GET PAID EARLY -->
+  <section id="early" class="hide">
+    <div class="sec-h">
+      <h2>Get paid early</h2>
+      <span class="hint">Click an invoice → Tatkal underwrites it live. Approved cash can be advanced without buyer sign-off.</span>
+    </div>
+    <div class="early-grid">
+      <div class="card">
+        <b style="font-size:13.5px">Pick an invoice to underwrite</b>
+        <div id="pick-list" style="margin-top:12px"></div>
+        <div class="summary" style="border-top:1px solid var(--line);margin-top:8px;padding-top:12px">
+          <div class="row"><span class="muted">Approved &amp; queued</span><span id="q-count">0</span></div>
+          <div class="row big"><span>You get today</span><span class="num" id="q-net" style="color:var(--brand)">₹0</span></div>
+          <button class="btn btn-primary" style="width:100%;margin-top:6px" id="q-btn" onclick="settle()" disabled>Disburse to my account</button>
+          <div class="dim" style="font-size:11px;text-align:center;margin-top:9px">Funds via IMPS/RTGS in ~2 hours</div>
+        </div>
+      </div>
+
+      <div class="card uw">
+        <div id="uw-empty" class="uw-empty">← Select an invoice and watch the underwriting engine run.<br><span class="dim" style="font-size:12px">GST check · duplicate-financing check · buyer behaviour score · price</span></div>
+        <div id="uw-run" class="hide">
+          <div style="display:flex;align-items:center;gap:11px;margin-bottom:8px">
+            <div class="bicon" id="uw-icon"></div>
+            <div><div style="font-weight:700" id="uw-buyer"></div><div class="dim num" id="uw-meta" style="font-size:12px"></div></div>
+          </div>
+          <div id="uw-steps"></div>
+          <div id="uw-decision"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- NEGOTIATE -->
+  <section id="neg" class="hide">
+    <div class="sec-h">
+      <h2>Negotiate better terms <span class="ai-tag">✦ AI assist</span></h2>
+      <span class="hint">Backed by the payment history Tatkal already observes for you</span>
+    </div>
+    <div class="neg-grid">
+      <div class="card">
+        <div class="field"><label>Buyer</label><select id="neg-buyer"></select></div>
+        <div class="field"><label>Your goal</label><select id="neg-goal">
+          <option value="shorten">Shorten payment terms (90 → 45 days)</option>
+          <option value="advance">Request 30% advance on PO</option>
+          <option value="discount">Offer early-pay discount</option>
+          <option value="late">Push back on a late payment</option>
+        </select></div>
+        <button class="btn btn-primary" style="width:100%" onclick="draft()">✦ Draft my message</button>
+        <div class="card" style="background:#0d1119;margin-top:14px;padding:14px">
+          <div style="font-size:12px;color:var(--muted);font-weight:600;margin-bottom:8px">Your leverage with this buyer</div>
+          <div id="neg-stats" style="font-size:12.5px;line-height:1.9"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <b style="font-size:13.5px">Suggested message</b>
+          <button class="btn btn-ghost btn-sm" onclick="copyDraft()" id="copy-btn" disabled>Copy</button>
+        </div>
+        <div class="draft" id="draft-out"><span class="dim">Pick a buyer and goal, then hit "Draft my message".</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY NOT TREDS -->
+  <section id="why" class="hide">
+    <div class="sec-h"><h2>Why not just use TReDS?</h2><span class="hint">The honest competitive picture</span></div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <table class="tbl">
+        <thead><tr><th>What matters to a cash-starved supplier</th><th>TReDS / anchor SCF</th><th style="color:var(--brand)">Tatkal</th></tr></thead>
+        <tbody id="why-body"></tbody>
+      </table>
+    </div>
+    <div class="wedge" style="margin-top:18px;border-left-color:var(--brand)">
+      <span style="color:var(--brand);font-weight:800">◆</span>
+      <div><b>Risk &amp; honesty:</b> dropping buyer acknowledgment means more risk than TReDS's without-recourse model. Tatkal owns that risk by underwriting on GSTN-verified invoices, observed bank-settlement patterns, and a shared anti-duplicate ledger — and prices it. It's an NBFC lending business, not a passive marketplace. The bet: data on <b>how a buyer actually pays</b> beats waiting for that buyer to click approve.</div>
+    </div>
+  </section>
+
+  <footer>
+    <b>Tatkal</b> — concept prototype for Razorpay "Fix My Itch" · <i>"Why can't SMEs negotiate favorable payment terms with large buyers?"</i> (Itch 82.8)<br>
+    Demo data only. Market facts: TReDS ~70k MSMEs &amp; ~₹1L Cr FY25-26 throughput (M1xchange); India MSME credit gap ₹20–25 trillion (RBI).
+  </footer>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const fmt = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const fmtL = n => n>=10000000 ? '₹'+(n/10000000).toFixed(2)+' Cr' : n>=100000 ? '₹'+(n/100000).toFixed(1)+' L' : fmt(n);
+const COLORS=['#5b8def','#16c79a','#f0a93b','#c779e0','#ef6a8f','#3fb6c9'];
+
+/* invoice fields:
+   gst: IRN verified on GSTN | dup: already financed elsewhere | onTreds: buyer registered on a TReDS
+   buyerAck: did the buyer acknowledge (rare) | obsDays: observed avg days buyer takes to pay | defaults: observed defaults
+   obsVol: observed settled volume from this buyer (₹) */
+let invoices=[
+ {id:'INV-2041',buyer:'Bharat Retail Ltd',   amt:1840000,terms:90,due:71,gst:true, dup:false,onTreds:false,buyerAck:false,obsDays:78,defaults:0,obsVol:9400000},
+ {id:'INV-2038',buyer:'Mahanagar Foods',      amt:640000, terms:60,due:43,gst:true, dup:false,onTreds:false,buyerAck:false,obsDays:55,defaults:0,obsVol:3100000},
+ {id:'INV-2035',buyer:'Konkan Motors OEM',    amt:2310000,terms:90,due:62,gst:true, dup:false,onTreds:true, buyerAck:true, obsDays:64,defaults:0,obsVol:18800000},
+ {id:'INV-2032',buyer:'Deccan Infra Pvt Ltd', amt:520000, terms:75,due:58,gst:true, dup:false,onTreds:false,buyerAck:false,obsDays:96,defaults:1,obsVol:2200000},
+ {id:'INV-2029',buyer:'Saffron Hospitality',  amt:295000, terms:45,due:21,gst:true, dup:false,onTreds:false,buyerAck:false,obsDays:49,defaults:0,obsVol:1400000},
+ {id:'INV-2026',buyer:'Nimbus Electronics',   amt:980000, terms:90,due:80,gst:false,dup:false,onTreds:false,buyerAck:false,obsDays:0, defaults:0,obsVol:0},
+ {id:'INV-2024',buyer:'Bharat Retail Ltd',    amt:760000, terms:90,due:55,gst:true, dup:true, onTreds:false,buyerAck:false,obsDays:78,defaults:0,obsVol:9400000},
+ {id:'INV-2018',buyer:'Konkan Motors OEM',    amt:1120000,terms:90,due:4, gst:true, dup:false,onTreds:true, buyerAck:true, obsDays:64,defaults:0,obsVol:18800000},
+];
+invoices.forEach((v,i)=>{v.color=COLORS[i%COLORS.length];v.status='open';});
+
+let queued=new Set(), activeId=null, unlockedTotal=0, daysSkipped=0;
+
+/* ---- underwriting model ---- */
+function buyerScore(v){ // 0-100 from observed behaviour
+  if(v.obsVol===0) return null;
+  let s=100;
+  s-=Math.max(0,(v.obsDays-45))*0.7;     // slower payer = lower
+  s-=v.defaults*22;                       // any default hurts a lot
+  s+=Math.min(10,v.obsVol/2000000);       // long relationship helps
+  return Math.max(20,Math.min(98,Math.round(s)));
+}
+function underwrite(v){
+  const r={steps:[],verdict:'approve'};
+  // 1 GST IRN
+  r.steps.push(v.gst
+    ? {ic:'ok',t:'GST e-invoice verified',d:`IRN matched on GSTN. Invoice is real, buyer cannot dispute existence.`}
+    : {ic:'bad',t:'No GST IRN found',d:`Invoice not reported on GSTN e-invoice portal — cannot verify it exists. Tatkal won't fund unverifiable paper.`});
+  if(!v.gst){r.verdict='reject';r.reason='Unverifiable invoice';return r;}
+  // 2 duplicate financing
+  r.steps.push(v.dup
+    ? {ic:'bad',t:'Already financed elsewhere',d:`Shared receivables ledger flags this IRN as discounted on another platform. Funding it = double financing (fraud).`}
+    : {ic:'ok',t:'Not double-financed',d:`No claim on this IRN across the shared anti-duplicate ledger.`});
+  if(v.dup){r.verdict='reject';r.reason='Duplicate financing risk';return r;}
+  // 3 buyer behaviour
+  const sc=buyerScore(v);
+  if(sc===null){
+    r.steps.push({ic:'warn',t:'No payment history on this buyer',d:`First invoice to ${v.buyer}. No observed settlement data yet.`});
+    r.verdict='review';
+  } else {
+    const cls=sc>=75?'ok':sc>=55?'warn':'bad';
+    r.steps.push({ic:cls,t:`Buyer behaviour score ${sc}/100`,d:`${v.buyer} pays in ~${v.obsDays} days on avg across ${fmtL(v.obsVol)} observed, ${v.defaults} default(s). Underwritten on how they <i>actually</i> pay — no approval needed from them.`});
+    if(sc<55) r.verdict='review';
+  }
+  // 4 buyer ack (optional, just changes price)
+  r.steps.push(v.buyerAck
+    ? {ic:'ok',t:'Buyer acknowledged (bonus)',d:`${v.buyer} is on TReDS and confirmed this invoice → near without-recourse, cheapest rate.`}
+    : {ic:'warn',t:'Buyer has NOT acknowledged',d:`${v.buyer} won't sign off — the exact case TReDS can't fund. Tatkal funds anyway, priced for the added risk.`});
+  // price
+  let rate=0.018;
+  if(sc!==null) rate += Math.max(0,(70-sc))*0.0006;
+  rate += (v.due-30)*0.00016;
+  if(!v.buyerAck) rate += 0.006;
+  if(v.defaults) rate += 0.004;
+  if(r.verdict==='review') rate += 0.005;
+  r.rate=Math.min(0.052,Math.max(0.012,rate));
+  r.net=v.amt*(1-r.rate);
+  r.score=sc;
+  return r;
+}
+
+/* ---- tabs ---- */
+const secs=['dash','inv','early','neg','why'];
+function go(t){
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===t));
+  secs.forEach(s=>document.getElementById(s).classList.toggle('hide',s!==t));
+  window.scrollTo({top:0,behavior:'smooth'});
+  if(t==='dash') drawChart();
+}
+document.querySelectorAll('.tab').forEach(x=>x.onclick=()=>go(x.dataset.tab));
+
+/* ---- KPIs ---- */
+function recalc(){
+  const live=invoices.filter(v=>v.status!=='settled');
+  const total=live.reduce((s,v)=>s+v.amt,0);
+  const offt=live.filter(v=>!v.onTreds).reduce((s,v)=>s+v.amt,0);
+  let avail=0,elig=0;
+  live.forEach(v=>{const u=underwrite(v);if(u.verdict!=='reject'){avail+=u.net;elig++;}});
+  document.getElementById('hero-owed').textContent=fmtL(total);
+  document.getElementById('kpi-recv').textContent=fmtL(total);
+  document.getElementById('kpi-recv-sub').textContent=live.length+' open · '+new Set(live.map(v=>v.buyer)).size+' buyers';
+  document.getElementById('kpi-offtreds').textContent=fmtL(offt);
+  document.getElementById('kpi-avail').textContent=fmtL(avail);
+  document.getElementById('kpi-elig').textContent=elig;
+  document.getElementById('kpi-unlocked').textContent=fmtL(unlockedTotal);
+  document.getElementById('kpi-saved-days').textContent=daysSkipped+' days of waiting skipped';
+}
+
+/* ---- invoices table ---- */
+function initials(n){return n.split(' ').filter(w=>w[0]).slice(0,2).map(w=>w[0]).join('').toUpperCase()}
+function scoreColor(s){return s>=75?'var(--brand)':s>=55?'var(--warn)':'var(--bad)'}
+function renderInvoices(){
+  const b=document.getElementById('inv-body');b.innerHTML='';
+  invoices.forEach(v=>{
+    const settled=v.status==='settled', sc=buyerScore(v);
+    const ver = !v.gst?'<span class="pill red">No IRN</span>' : v.dup?'<span class="pill red">Dup-financed</span>':'<span class="pill green">GST ✓</span>';
+    const beh = sc===null?'<span class="dim">— new buyer</span>'
+      :`<div class="trust"><div class="trbar"><div class="trfill" style="width:${sc}%;background:${scoreColor(sc)}"></div></div><span class="dim num">${sc} · ${v.obsDays}d</span></div>`;
+    const tr = v.onTreds?'<span class="pill blue">On TReDS</span>':'<span class="pill grey">Not on TReDS</span>';
+    const st = settled?'<span class="pill green">Advanced ✓</span>':v.due<=7?'<span class="pill amber">Due soon</span>':'<span class="pill purple">Fundable</span>';
+    b.insertAdjacentHTML('beforeend',`<tr class="row">
+      <td><div class="buyer"><div class="bicon" style="background:${v.color}">${initials(v.buyer)}</div>${v.buyer}</div></td>
+      <td class="dim num">${v.id}</td><td class="num"><b>${fmt(v.amt)}</b></td>
+      <td>${ver}</td><td>${beh}</td><td>${tr}</td><td>${st}</td></tr>`);
+  });
+}
+
+/* ---- early: pick list + underwriting ---- */
+function renderPicks(){
+  const l=document.getElementById('pick-list');l.innerHTML='';
+  invoices.filter(v=>v.status!=='settled').forEach(v=>{
+    const q=queued.has(v.id);
+    l.insertAdjacentHTML('beforeend',`<div class="inv-pick ${activeId===v.id?'active':''}" onclick="pick('${v.id}')">
+      <div class="buyer"><div class="bicon" style="background:${v.color}">${initials(v.buyer)}</div>
+        <div><div style="font-weight:600">${v.buyer}</div><div class="dim num" style="font-size:12px">${v.id} · ${fmt(v.amt)} · due ${v.due}d</div></div></div>
+      ${q?'<span class="pill green">Queued ✓</span>':'<span class="dim" style="font-size:12px">underwrite →</span>'}
+    </div>`);
+  });
+  if(!l.innerHTML) l.innerHTML='<div class="dim" style="padding:20px;text-align:center">All invoices advanced 🎉</div>';
+}
+let uwTimer;
+function pick(id){
+  activeId=id;renderPicks();
+  const v=invoices.find(x=>x.id===id);
+  document.getElementById('uw-empty').classList.add('hide');
+  document.getElementById('uw-run').classList.remove('hide');
+  document.getElementById('uw-icon').style.background=v.color;
+  document.getElementById('uw-icon').textContent=initials(v.buyer);
+  document.getElementById('uw-buyer').textContent=v.buyer;
+  document.getElementById('uw-meta').textContent=`${v.id} · ${fmt(v.amt)} · ${v.terms}-day terms · due in ${v.due} days`;
+  const u=underwrite(v);
+  const stepsEl=document.getElementById('uw-steps');const decEl=document.getElementById('uw-decision');
+  stepsEl.innerHTML='';decEl.innerHTML='';
+  clearTimeout(uwTimer);
+  // build steps as "running" then reveal verdict
+  u.steps.forEach(s=>{
+    stepsEl.insertAdjacentHTML('beforeend',`<div class="uw-step"><div class="uw-ic run"><span class="spin"></span></div>
+      <div><div class="t">${s.t}</div><div class="d">Checking…</div></div></div>`);
+  });
+  const nodes=[...stepsEl.children];
+  let i=0;
+  (function reveal(){
+    if(i>0){const prev=nodes[i-1];const s=u.steps[i-1];
+      prev.querySelector('.uw-ic').className='uw-ic '+s.ic;
+      prev.querySelector('.uw-ic').innerHTML=s.ic==='ok'?'✓':s.ic==='bad'?'✕':'!';
+      prev.querySelector('.d').innerHTML=s.d;}
+    if(i<nodes.length){nodes[i].classList.add('show');i++;uwTimer=setTimeout(reveal,620);}
+    else showDecision(v,u,decEl);
+  })();
+  // show first immediately
+  nodes[0].classList.add('show');
+}
+function showDecision(v,u,el){
+  if(u.verdict==='reject'){
+    el.innerHTML=`<div class="decision reject"><div class="d-top"><b style="color:var(--bad)">✕ Declined — ${u.reason}</b></div>
+      <div class="dim" style="font-size:12.5px;margin-top:6px">This is the discipline that keeps a lending book alive. We surface <i>why</i> so the supplier can fix it (e.g. report the e-invoice) and come back.</div></div>`;
+    return;
+  }
+  const q=queued.has(v.id);
+  const tag=u.verdict==='review'?'<span class="pill amber">Manual review</span>':'<span class="pill green">Approved</span>';
+  const eff=(u.rate*365/Math.max(v.due,1)*100).toFixed(0);
+  el.innerHTML=`<div class="decision ${u.verdict==='review'?'review':'approve'}">
+    <div class="d-top">${tag}<div class="d-net" style="color:var(--brand)">${fmt(u.net)}</div></div>
+    <div class="price-row"><span>Face value</span><span class="num">${fmt(v.amt)}</span></div>
+    <div class="price-row"><span>Tatkal fee (${(u.rate*100).toFixed(1)}%)</span><span class="num" style="color:var(--warn)">−${fmt(v.amt-u.net)}</span></div>
+    <div class="price-row"><span>Effective annualised cost</span><span class="num">≈${eff}%</span></div>
+    <button class="btn ${q?'btn-ghost':'btn-primary'}" style="width:100%;margin-top:12px" onclick="queue('${v.id}')">${q?'Remove from queue':'Add to payout queue'}</button>
+  </div>`;
+}
+function queue(id){queued.has(id)?queued.delete(id):queued.add(id);renderPicks();updateQueue();
+  const v=invoices.find(x=>x.id===id);showDecision(v,underwrite(v),document.getElementById('uw-decision'));}
+function updateQueue(){
+  const sel=invoices.filter(v=>queued.has(v.id));
+  const net=sel.reduce((s,v)=>s+underwrite(v).net,0);
+  document.getElementById('q-count').textContent=sel.length;
+  document.getElementById('q-net').textContent=fmt(net);
+  document.getElementById('q-btn').disabled=sel.length===0;
+}
+function settle(){
+  const sel=invoices.filter(v=>queued.has(v.id));
+  const net=sel.reduce((s,v)=>s+underwrite(v).net,0);
+  const wait=sel.reduce((s,v)=>s+v.due,0);
+  sel.forEach(v=>v.status='settled');
+  unlockedTotal+=net;daysSkipped+=wait;queued.clear();activeId=null;
+  document.getElementById('uw-run').classList.add('hide');
+  document.getElementById('uw-empty').classList.remove('hide');
+  renderPicks();updateQueue();renderInvoices();recalc();
+  toast(`${fmt(net)} on its way to your account ⚡`);
+}
+
+/* ---- toast ---- */
+let tT;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>t.classList.remove('show'),2800);}
+
+/* ---- negotiate ---- */
+const buyers=[...new Set(invoices.map(v=>v.buyer))];
+function fillBuyers(){const s=document.getElementById('neg-buyer');buyers.forEach(b=>s.insertAdjacentHTML('beforeend',`<option>${b}</option>`));s.onchange=showStats;showStats();}
+function bData(name){const vs=invoices.filter(v=>v.buyer===name);return{
+  total:vs.reduce((s,v)=>s+v.amt,0),terms:Math.round(vs.reduce((s,v)=>s+v.terms,0)/vs.length),
+  obs:vs[0].obsDays,count:vs.length,sc:buyerScore(vs[0])};}
+function showStats(){const d=bData(document.getElementById('neg-buyer').value);
+  document.getElementById('neg-stats').innerHTML=
+    `Outstanding: <b class="num">${fmt(d.total)}</b><br>Agreed terms: <b>${d.terms} days</b><br>
+     Actually pays in: <b style="color:${d.obs>d.terms?'var(--bad)':'var(--brand)'}">${d.obs||'—'} days</b><br>
+     Reliability: <b style="color:${d.sc?scoreColor(d.sc):'var(--muted)'}">${d.sc?d.sc+'/100':'new'}</b> · <b>${d.count}</b> invoices`;}
+const TPL={
+ shorten:(b,d)=>`Subject: Request to revise payment terms — ${b}\n\nDear ${b} Procurement Team,\n\nThank you for the continued partnership — ${d.count} orders this year totalling ${fmt(d.total)}, delivered on schedule.\n\nOur agreed terms are ${d.terms} days, but settlement is averaging ${d.obs} days. Our input suppliers work on 30-day cycles, so this gap forces us to finance your inventory on our balance sheet. I'd like to move to 45-day terms, and in return commit to a guaranteed dispatch SLA on your fast-moving SKUs.\n\nCould we align on this from the next PO? Happy to discuss on a call this week.\n\nWarm regards,\nRohan Sharma\nSharma Auto Components Pvt Ltd`,
+ advance:(b,d)=>`Subject: 30% advance on upcoming PO — ${b}\n\nDear ${b} Team,\n\nWe're glad to take on your next order. Given the input-cost outlay, we request a 30% advance against the PO, balance on our usual ${d.terms}-day terms after delivery.\n\nWith ${fmt(d.total)} of trusted business between us this year, the advance simply lets us lock raw-material pricing and protect your timeline.\n\nShall I raise a proforma invoice so production can begin?\n\nBest,\nRohan Sharma\nSharma Auto Components Pvt Ltd`,
+ discount:(b,d)=>`Subject: Early-payment discount offer — ${b}\n\nDear ${b} Team,\n\nA proposal that helps us both: on the outstanding ${fmt(d.total)}, we'll offer 1.5% off for payment within 15 days vs the current ${d.terms}-day cycle.\n\nIt improves your effective margin and keeps our production running for your future demand. Standard 2/15 net ${d.terms} structure, easy for your finance team.\n\nHappy to formalise on the next invoice. Would that work?\n\nRegards,\nRohan Sharma\nSharma Auto Components Pvt Ltd`,
+ late:(b,d)=>`Subject: Follow-up on overdue payment — ${b}\n\nDear ${b} Team,\n\nFollowing up on invoices past our agreed ${d.terms}-day terms (you're currently settling around ${d.obs} days), totalling ${fmt(d.total)}. We've delivered on time across ${d.count} orders.\n\nDelayed payment directly affects our ability to pay our workforce and suppliers. Could you confirm a settlement date this week? If there's a process blocker, tell me and I'll help resolve it.\n\nSincerely,\nRohan Sharma\nSharma Auto Components Pvt Ltd`};
+let typeTimer;
+function draft(){
+  const b=document.getElementById('neg-buyer').value,goal=document.getElementById('neg-goal').value,d=bData(b);
+  const text=TPL[goal](b,d),out=document.getElementById('draft-out');
+  document.getElementById('copy-btn').disabled=true;clearInterval(typeTimer);
+  out.innerHTML='<span class="typing">✦ Drafting with your observed payment history…</span>';
+  setTimeout(()=>{out.textContent='';let i=0;typeTimer=setInterval(()=>{out.textContent=text.slice(0,i);i+=9;out.scrollTop=out.scrollHeight;
+    if(i>=text.length){clearInterval(typeTimer);out.textContent=text;document.getElementById('copy-btn').disabled=false;}},12);},600);
+}
+function copyDraft(){navigator.clipboard?.writeText(document.getElementById('draft-out').textContent).catch(()=>{});toast('Message copied ✓');}
+
+/* ---- why-not-treds table ---- */
+function renderWhy(){
+  const rows=[
+    ['Buyer must register on the platform','Yes — the #1 blocker','No — never touches the buyer'],
+    ['Buyer must approve each invoice','Yes (often 45–60 days)','No — underwritten from data'],
+    ['Funds invoices to non-cooperative buyers','No','Yes — the core use case'],
+    ['Verifies invoice is real','Via buyer approval','Via GSTN e-invoice (IRN)'],
+    ['Blocks duplicate / double financing','Within one platform','Shared cross-platform ledger'],
+    ['Reachable supplier base','~70k MSMEs','~63M MSMEs (target)'],
+    ['Pricing','Cheapest (without recourse)','Slightly higher (risk-priced)'],
+  ];
+  const b=document.getElementById('why-body');b.innerHTML='';
+  rows.forEach(r=>b.insertAdjacentHTML('beforeend',
+    `<tr class="row"><td><b>${r[0]}</b></td><td class="muted">${r[1]}</td><td style="color:var(--brand)">${r[2]}</td></tr>`));
+}
+
+/* ---- chart ---- */
+function drawChart(){
+  const c=document.getElementById('cf-chart');if(!c)return;
+  const dpr=window.devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;
+  c.width=W*dpr;c.height=H*dpr;const x=c.getContext('2d');x.scale(dpr,dpr);x.clearRect(0,0,W,H);
+  const pad={l:46,r:12,t:14,b:24},w=W-pad.l-pad.r,h=H-pad.t-pad.b;
+  const weeks=['W1','W2','W3','W4','W5','W6','W7','W8','W9','W10','W11','W12'];
+  const without=[42,30,18,6,-9,-4,2,15,11,26,21,38];
+  const withT=[42,55,49,61,57,52,58,64,60,72,68,80];
+  const obligations=[null,null,null,12,12,12,null,null,30,null,null,12];
+  const all=without.concat(withT);let mn=Math.min(...all,-15),mx=Math.max(...all,15);
+  const Y=v=>pad.t+h-((v-mn)/(mx-mn))*h,X=i=>pad.l+(i/(weeks.length-1))*w;
+  x.strokeStyle='#1c2333';x.fillStyle='#5e6a82';x.font='10px Inter';x.lineWidth=1;
+  for(let g=0;g<=4;g++){const val=mn+(mx-mn)*g/4,yy=Y(val);x.beginPath();x.moveTo(pad.l,yy);x.lineTo(W-pad.r,yy);x.stroke();x.fillText('₹'+Math.round(val)+'L',6,yy+3);}
+  x.strokeStyle='#3a4864';x.setLineDash([4,4]);x.beginPath();x.moveTo(pad.l,Y(0));x.lineTo(W-pad.r,Y(0));x.stroke();x.setLineDash([]);
+  weeks.forEach((wk,i)=>{x.fillStyle='#5e6a82';x.fillText(wk,X(i)-7,H-7)});
+  obligations.forEach((o,i)=>{if(o){x.fillStyle='#5e6a8255';x.fillRect(X(i)-5,Y(o),10,Y(0)-Y(o))}});
+  function line(data,col,fill){x.beginPath();data.forEach((v,i)=>{const px=X(i),py=Y(v);i?x.lineTo(px,py):x.moveTo(px,py)});
+    x.strokeStyle=col;x.lineWidth=2.4;x.stroke();
+    if(fill){x.lineTo(X(data.length-1),Y(mn));x.lineTo(X(0),Y(mn));x.closePath();const g=x.createLinearGradient(0,pad.t,0,pad.t+h);g.addColorStop(0,col+'33');g.addColorStop(1,col+'00');x.fillStyle=g;x.fill();}
+    data.forEach((v,i)=>{x.beginPath();x.arc(X(i),Y(v),2.6,0,7);x.fillStyle=col;x.fill()});}
+  line(without,'#f0556a',false);line(withT,'#16c79a',true);
+  const lowI=without.indexOf(Math.min(...without));x.fillStyle='#f0556a';x.font='bold 10px Inter';x.fillText('⚠ cash crunch',X(lowI)-22,Y(without[lowI])+18);
+}
+window.addEventListener('resize',()=>{if(!document.getElementById('dash').classList.contains('hide'))drawChart()});
+
+/* init */
+recalc();renderInvoices();renderPicks();updateQueue();fillBuyers();renderWhy();drawChart();
+</script>
+</body>
+</html>

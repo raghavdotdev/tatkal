@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tatkal — Unit Economics & Risk Model</title>
+<style>
+  :root{
+    --bg:#0b0e14;--panel:#121622;--panel2:#1a2030;--line:#242c3d;
+    --txt:#e8edf6;--muted:#8b97ad;--dim:#5e6a82;
+    --brand:#16c79a;--brand2:#0fa37f;--accent:#5b8def;--warn:#f0a93b;--bad:#f0556a;--purple:#c779e0;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:radial-gradient(1200px 600px at 80% -10%,#15314a33,transparent),var(--bg);color:var(--txt);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+  .num{font-variant-numeric:tabular-nums}.muted{color:var(--muted)}.dim{color:var(--dim)}
+  header{border-bottom:1px solid var(--line);background:linear-gradient(180deg,#0b0e14ee,#0b0e14aa)}
+  .nav{display:flex;align-items:center;gap:11px;height:64px}
+  .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--brand),var(--accent));display:grid;place-items:center;font-weight:900;color:#06140f;font-size:18px}
+  .nav b{font-size:19px;letter-spacing:-.5px}
+  .badge{font-size:11px;color:var(--accent);border:1px solid #5b8def44;padding:3px 9px;border-radius:999px;background:#5b8def14;font-weight:600}
+
+  .intro{margin:22px 0 18px}
+  .intro h1{font-size:22px;margin:0 0 6px;letter-spacing:-.4px}
+  .intro p{color:var(--muted);font-size:13.5px;margin:0;max-width:760px;line-height:1.6}
+
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:18px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card h2{font-size:14px;margin:0 0 14px;letter-spacing:-.2px}
+
+  .ctrl{margin-bottom:16px}
+  .ctrl .top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .ctrl label{font-size:12.5px;color:var(--muted);font-weight:600}
+  .ctrl .val{font-weight:800;font-size:14px;color:var(--brand)}
+  .ctrl .hint{font-size:10.5px;color:var(--dim);margin-top:3px}
+  input[type=range]{width:100%;accent-color:var(--brand);height:4px}
+  .reset{background:var(--panel2);border:1px solid var(--line);color:var(--muted);border-radius:9px;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer;width:100%;font-family:inherit}
+  .reset:hover{color:var(--txt)}
+
+  /* verdict */
+  .verdict{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+  .vc{border-radius:14px;padding:16px;border:1px solid var(--line);background:var(--panel)}
+  .vc .vl{font-size:11.5px;color:var(--muted);font-weight:600}
+  .vc .vv{font-size:28px;font-weight:800;margin-top:6px;letter-spacing:-.6px}
+  .vc .vs{font-size:11.5px;color:var(--dim);margin-top:4px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:4px 11px;border-radius:999px;margin-top:8px}
+  .tag.good{background:#16c79a1c;color:var(--brand)}.tag.warn{background:#f0a93b1c;color:var(--warn)}.tag.bad{background:#f0556a1c;color:var(--bad)}
+
+  /* waterfall */
+  .wf-row{display:flex;align-items:center;gap:12px;margin-bottom:9px;font-size:13px}
+  .wf-row .lab{width:150px;color:var(--muted);flex-shrink:0}
+  .wf-bar-wrap{flex:1;height:24px;background:#0d1119;border-radius:6px;position:relative;overflow:hidden}
+  .wf-bar{height:100%;border-radius:6px;transition:width .3s}
+  .wf-row .amt{width:84px;text-align:right;font-weight:700;flex-shrink:0}
+  .wf-row.net{border-top:1px solid var(--line);padding-top:11px;margin-top:11px;font-size:14px}
+
+  /* breakeven gauge */
+  .gauge{margin-top:6px}
+  .gtrack{height:14px;border-radius:99px;background:linear-gradient(90deg,#16c79a,#16c79a 60%,#f0a93b 80%,#f0556a);position:relative;margin:18px 0 8px}
+  .gmark{position:absolute;top:-7px;width:3px;height:28px;background:var(--txt);border-radius:2px}
+  .gmark.be{background:#fff}
+  .glab{position:absolute;top:30px;font-size:10.5px;transform:translateX(-50%);white-space:nowrap}
+
+  /* sensitivity */
+  table.sens{border-collapse:collapse;width:100%;font-size:12px;margin-top:4px}
+  table.sens th,table.sens td{padding:8px 6px;text-align:center;border:1px solid #1c2333}
+  table.sens th{color:var(--dim);font-weight:600;font-size:11px}
+  table.sens td{font-weight:700;color:#06140f}
+  .axis-label{font-size:11px;color:var(--muted);font-weight:600}
+
+  .pl-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #1c2333;font-size:13px}
+  .pl-row:last-child{border:none}
+  .pl-row.tot{font-weight:800;font-size:15px;border-top:1px solid var(--line);margin-top:4px;padding-top:12px}
+  .note{font-size:11.5px;color:var(--dim);line-height:1.6;margin-top:14px}
+  footer{color:var(--dim);font-size:12px;text-align:center;padding:30px 0;border-top:1px solid var(--line);margin-top:30px;line-height:1.7}
+  @media(max-width:880px){.grid{grid-template-columns:1fr}.verdict{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav"><div class="logo">त</div><b>Tatkal</b><span class="badge">Unit Economics &amp; Risk Model</span></div></header>
+
+<div class="wrap">
+  <div class="intro">
+    <h1>Does the lending book actually make money?</h1>
+    <p>The whole company rests on one bet: can we fund invoices our competitors won't touch, and keep losses low enough to profit? Invoice discounting is a thin-margin, high-velocity business — annualised yield barely clears NBFC cost of funds. Drag the sliders to stress every assumption. The model tells you the ROE, and the maximum loss rate the book can absorb before it bleeds.</p>
+  </div>
+
+  <div class="grid">
+    <!-- INPUTS -->
+    <div class="card">
+      <h2>Assumptions</h2>
+      <div class="ctrl"><div class="top"><label>Discount fee per invoice</label><span class="val" id="v-fee"></span></div>
+        <input type="range" id="fee" min="1.5" max="5" step="0.1"><div class="hint">Tatkal's risk-priced fee. TReDS ≈ 1.5–2%; non-acknowledged paper commands more.</div></div>
+      <div class="ctrl"><div class="top"><label>Avg invoice tenor</label><span class="val" id="v-days"></span></div>
+        <input type="range" id="days" min="30" max="120" step="5"><div class="hint">Days until the buyer pays. Shorter = capital recycles faster.</div></div>
+      <div class="ctrl"><div class="top"><label>Net credit loss (% of volume)</label><span class="val" id="v-loss"></span></div>
+        <input type="range" id="loss" min="0" max="3" step="0.05"><div class="hint">The make-or-break variable. % of financed volume written off.</div></div>
+      <div class="ctrl"><div class="top"><label>Fraud loss (% of volume)</label><span class="val" id="v-fraud"></span></div>
+        <input type="range" id="fraud" min="0" max="1" step="0.05"><div class="hint">GST-IRN + dup-ledger checks should keep this low.</div></div>
+      <div class="ctrl"><div class="top"><label>Cost of funds</label><span class="val" id="v-cof"></span></div>
+        <input type="range" id="cof" min="7" max="16" step="0.25"><div class="hint">What Tatkal pays on borrowed capital (NBFC ≈ 9–11%).</div></div>
+      <div class="ctrl"><div class="top"><label>Debt funding ratio</label><span class="val" id="v-debt"></span></div>
+        <input type="range" id="debt" min="60" max="90" step="1"><div class="hint">Rest is equity. Higher leverage lifts ROE but adds risk.</div></div>
+      <div class="ctrl"><div class="top"><label>Opex (% of volume)</label><span class="val" id="v-opex"></span></div>
+        <input type="range" id="opex" min="0.2" max="2" step="0.05"><div class="hint">Origination + servicing per ₹ financed. Automation drives this down.</div></div>
+      <div class="ctrl"><div class="top"><label>Book size (AUM)</label><span class="val" id="v-aum"></span></div>
+        <input type="range" id="aum" min="10" max="500" step="10"><div class="hint">Average receivables outstanding, in ₹ crore.</div></div>
+      <button class="reset" onclick="reset()">↺ Reset to base case</button>
+    </div>
+
+    <!-- OUTPUTS -->
+    <div>
+      <div class="verdict">
+        <div class="vc"><div class="vl">Return on equity (pre-tax)</div><div class="vv num" id="o-roe"></div><div class="vs">Net profit ÷ equity</div><div id="o-tag"></div></div>
+        <div class="vc"><div class="vl">Return on assets (ROA)</div><div class="vv num" id="o-roa"></div><div class="vs" id="o-roa-sub"></div></div>
+        <div class="vc"><div class="vl">Capital turns / year</div><div class="vv num" id="o-turns"></div><div class="vs" id="o-turns-sub"></div></div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px">
+        <h2>Annualised economics — per ₹100 of deployed capital</h2>
+        <div id="waterfall"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px">
+        <h2>Margin of safety — how much loss can the book absorb?</h2>
+        <div class="gauge">
+          <div class="gtrack"><div class="gmark be" id="g-be"></div><div class="gmark" id="g-now" style="background:var(--accent)"></div></div>
+          <div style="position:relative;height:40px">
+            <div class="glab" id="lab-be" style="color:#fff">break-even</div>
+            <div class="glab" id="lab-now" style="color:var(--accent)">you are here</div>
+          </div>
+        </div>
+        <div class="note" id="be-note"></div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px">
+        <h2>Sensitivity — ROE by fee (rows) × total loss rate (cols)</h2>
+        <table class="sens" id="sens"></table>
+        <div class="note">Green = healthy NBFC ROE (≥12%). Amber = thin. Red = loss-making. This is the operating envelope: the business only works in the green band, which is why disciplined underwriting (keeping the loss column left) is existential.</div>
+      </div>
+
+      <div class="card">
+        <h2>Annual P&amp;L at <span id="pl-aum" style="color:var(--brand)"></span> book</h2>
+        <div id="pl"></div>
+        <div class="note" id="pl-note"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <b>Tatkal</b> unit-economics model · illustrative. Benchmarks: NBFC cost of funds ≈ 9–11%, invoice-discount fees ≈ 1.5–3%/invoice, NBFC MSME yields 13–30%, advance rates 75–90% (industry sources, 2025–26).<br>
+    Loss rates for non-acknowledged invoice finance aren't publicly disclosed — treat them as the key assumption to validate with a real lending pilot.
+  </footer>
+</div>
+
+<script>
+const BASE={fee:3.5,days:70,loss:0.8,fraud:0.1,cof:10,debt:82,opex:0.5,aum:100};
+let S={...BASE};
+const ids=Object.keys(BASE);
+const fmtCr=v=>v>=100?'₹'+(v/100).toFixed(2)+'k Cr':'₹'+v.toFixed(1)+' Cr';
+const rs=v=>'₹'+v.toLocaleString('en-IN',{maximumFractionDigits:1})+' Cr';
+
+function calc(s){
+  const T=365/s.days;                 // capital turns / yr
+  const fee=s.fee/100, lossR=(s.loss+s.fraud)/100, opex=s.opex/100, cof=s.cof/100, debt=s.debt/100;
+  // all as % of AUM (=100 deployed)
+  const gross=T*fee;                  // gross fee yield on AUM
+  const cofCost=cof*debt;             // funded on debt portion
+  const lossCost=T*lossR;             // annual losses scale with volume = T×AUM
+  const opexCost=T*opex;
+  const roa=gross-cofCost-lossCost-opexCost;
+  const equity=1-debt;
+  const roe=roa/equity;
+  // break-even total loss rate (% of volume): gross - cof - opexCost - T*be = 0
+  const beLoss=(gross-cofCost-opexCost)/T;     // as fraction of volume
+  return {T,gross,cofCost,lossCost,opexCost,roa,roe,equity,beLoss,lossR};
+}
+
+function color(roe){return roe>=0.12?'var(--brand)':roe>=0.06?'var(--warn)':'var(--bad)';}
+
+function render(){
+  // labels
+  document.getElementById('v-fee').textContent=S.fee.toFixed(1)+'%';
+  document.getElementById('v-days').textContent=S.days+' days';
+  document.getElementById('v-loss').textContent=S.loss.toFixed(2)+'%';
+  document.getElementById('v-fraud').textContent=S.fraud.toFixed(2)+'%';
+  document.getElementById('v-cof').textContent=S.cof.toFixed(2)+'%';
+  document.getElementById('v-debt').textContent=S.debt+'% debt';
+  document.getElementById('v-opex').textContent=S.opex.toFixed(2)+'%';
+  document.getElementById('v-aum').textContent=rs(S.aum);
+
+  const r=calc(S);
+  // verdict
+  document.getElementById('o-roe').textContent=(r.roe*100).toFixed(1)+'%';
+  document.getElementById('o-roe').style.color=color(r.roe);
+  document.getElementById('o-roa').textContent=(r.roa*100).toFixed(2)+'%';
+  document.getElementById('o-roa-sub').textContent='on '+rs(S.aum)+' assets';
+  document.getElementById('o-turns').textContent=r.T.toFixed(1)+'×';
+  document.getElementById('o-turns-sub').textContent='₹1 finances ₹'+r.T.toFixed(1)+'/yr';
+  const tag=document.getElementById('o-tag');
+  if(r.roe>=0.12){tag.className='tag good';tag.textContent='✓ Viable NBFC returns';}
+  else if(r.roe>0){tag.className='tag warn';tag.textContent='⚠ Thin — fragile to losses';}
+  else{tag.className='tag bad';tag.textContent='✕ Loss-making';}
+
+  // waterfall (% of AUM)
+  const wf=[
+    ['Gross fee income',r.gross,'var(--brand)','+'],
+    ['− Cost of funds',-r.cofCost,'var(--accent)','−'],
+    ['− Credit + fraud loss',-r.lossCost,'var(--bad)','−'],
+    ['− Operating cost',-r.opexCost,'var(--warn)','−'],
+  ];
+  const maxv=Math.max(r.gross,0.01);
+  let html='';
+  wf.forEach(w=>{
+    const pct=Math.min(100,Math.abs(w[1])/maxv*100);
+    html+=`<div class="wf-row"><span class="lab">${w[0]}</span>
+      <div class="wf-bar-wrap"><div class="wf-bar" style="width:${pct}%;background:${w[2]}"></div></div>
+      <span class="amt" style="color:${w[2]}">${(w[1]*100).toFixed(2)}%</span></div>`;
+  });
+  html+=`<div class="wf-row net"><span class="lab">Net pre-tax (ROA)</span>
+    <div class="wf-bar-wrap"><div class="wf-bar" style="width:${Math.min(100,Math.abs(r.roa)/maxv*100)}%;background:${color(r.roe)}"></div></div>
+    <span class="amt" style="color:${color(r.roe)}">${(r.roa*100).toFixed(2)}%</span></div>`;
+  document.getElementById('waterfall').innerHTML=html;
+
+  // gauge: scale 0..2% volume loss
+  const scale=2.0;
+  const bePos=Math.max(0,Math.min(100,r.beLoss*100/scale*100));
+  const nowPos=Math.max(0,Math.min(100,(r.lossR*100)/scale*100));
+  document.getElementById('g-be').style.left=bePos+'%';
+  document.getElementById('g-now').style.left=nowPos+'%';
+  document.getElementById('lab-be').style.left=bePos+'%';
+  document.getElementById('lab-be').textContent='break-even '+(r.beLoss*100).toFixed(2)+'%';
+  document.getElementById('lab-now').style.left=nowPos+'%';
+  document.getElementById('lab-now').textContent='actual '+(r.lossR*100).toFixed(2)+'%';
+  const cushion=(r.beLoss-r.lossR)*100;
+  document.getElementById('be-note').innerHTML = cushion>0
+    ? `The book stays profitable until losses hit <b style="color:#fff">${(r.beLoss*100).toFixed(2)}% of financed volume</b>. You're running at ${(r.lossR*100).toFixed(2)}% — a <b style="color:var(--brand)">${cushion.toFixed(2)}pp cushion</b>. Every 0.1pp of extra loss costs ~${(r.T*0.001*100).toFixed(2)}% of ROA.`
+    : `Losses (${(r.lossR*100).toFixed(2)}%) are <b style="color:var(--bad)">above the ${(r.beLoss*100).toFixed(2)}% break-even</b> — the book loses money. Raise the fee, cut cost of funds/opex, or tighten underwriting.`;
+
+  // sensitivity ROE: fee rows, total-loss cols
+  const fees=[2.5,3.0,3.5,4.0,4.5], losses=[0.4,0.7,1.0,1.3,1.6];
+  let t='<tr><th><span class="axis-label">fee ↓ / loss →</span></th>';
+  losses.forEach(l=>t+=`<th>${l.toFixed(1)}%</th>`);t+='</tr>';
+  fees.forEach(f=>{
+    t+=`<tr><th>${f.toFixed(1)}%</th>`;
+    losses.forEach(l=>{
+      const rr=calc({...S,fee:f,loss:l,fraud:0});
+      const roe=rr.roe*100;
+      const bg=roe>=12?'#16c79a':roe>=6?'#f0a93b':roe>=0?'#c2683a':'#f0556a';
+      t+=`<td style="background:${bg}">${roe.toFixed(0)}%</td>`;
+    });
+    t+='</tr>';
+  });
+  document.getElementById('sens').innerHTML=t;
+
+  // rupee P&L
+  const A=S.aum;
+  const gross$=r.gross*A, cof$=r.cofCost*A, loss$=r.lossCost*A, opex$=r.opexCost*A, net$=r.roa*A;
+  const vol=A*r.T;
+  document.getElementById('pl-aum').textContent=rs(A);
+  document.getElementById('pl').innerHTML=
+    `<div class="pl-row"><span class="muted">Annual financed volume (${r.T.toFixed(1)}× turns)</span><span class="num">${rs(vol)}</span></div>
+     <div class="pl-row"><span class="muted">Gross fee income</span><span class="num" style="color:var(--brand)">${rs(gross$)}</span></div>
+     <div class="pl-row"><span class="muted">Cost of funds</span><span class="num">−${rs(cof$)}</span></div>
+     <div class="pl-row"><span class="muted">Credit + fraud losses</span><span class="num" style="color:var(--bad)">−${rs(loss$)}</span></div>
+     <div class="pl-row"><span class="muted">Operating cost</span><span class="num">−${rs(opex$)}</span></div>
+     <div class="pl-row tot"><span>Pre-tax profit</span><span class="num" style="color:${color(r.roe)}">${rs(net$)}</span></div>`;
+  document.getElementById('pl-note').innerHTML=
+    `Equity deployed ≈ ${rs(A*r.equity)} (at ${S.debt}% debt). That equity earns <b style="color:${color(r.roe)}">${(r.roe*100).toFixed(1)}% pre-tax</b>. To matter at scale, this book needs to reach thousands of crore in AUM — which is why low, automated opex and a cheap, reliable funding line are as important as the underwriting itself.`;
+}
+
+ids.forEach(id=>{
+  const el=document.getElementById(id);el.value=BASE[id];
+  el.addEventListener('input',()=>{S[id]=parseFloat(el.value);render();});
+});
+function reset(){S={...BASE};ids.forEach(id=>document.getElementById(id).value=BASE[id]);render();}
+render();
+</script>
+</body>
+</html>
