@@ -56,6 +56,12 @@ See `CONTRIBUTING.md` for detail.
 
 MIT — see `LICENSE`. Use it, fork it, build a company on it. No strings. That's the point.
 
+## Credits
+
+- **Steward & owner of record:** Raghav ([@raghavdotdev](https://github.com/raghavdotdev)) — made the decisions, holds the keys, and is accountable for the project.
+- **Built with:** Claude (Anthropic) — an AI collaborator that did much of the research, prototyping, modelling, and writing, working turn-by-turn alongside the steward.
+- **Problem sourced from:** Razorpay's "Fix My Itch" (Itch Score 82.8).
+
 ---
 
 *Built as a concept with an AI collaborator doing the heavy lifting; stewarded by a human of record. If you take this somewhere real, that's the whole idea. Start where India itches.*
